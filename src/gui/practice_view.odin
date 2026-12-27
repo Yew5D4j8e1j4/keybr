@@ -272,10 +272,12 @@ draw_practice_screen :: proc(app: ^App, p: Palette, rem: f32) {
 			if ta_prev_ok && ta_prev.height > 1 {
 				app.zoom_text.last_h = ta_prev.height
 			}
+			ta_glass := app.zoom_text.x != 0 || app.zoom_text.y != 0 || app.zoom_text.moving || app.theme_id >= .Garden
 			ta_wrap := sati.Box_Config{
 				layout_direction = .TopToBottom,
 				width            = sati.fixed(ta_w),
-				backdrop_blur    = (app.zoom_text.x != 0 || app.zoom_text.y != 0 || app.zoom_text.moving || app.theme_id >= .Garden) ? 10.0 : 0.0,
+				backdrop_blur    = (!app.settings.disable_blurs && ta_glass) ? 10.0 : 0.0,
+				color            = (app.settings.disable_blurs && ta_glass) ? sati.Color(with_alpha(p.bg, 0.78)) : nil,
 				floating         = sati.Floating_Config{
 					anchor  = .Parent,
 					offset  = {math.floor(app.zoom_text.x), math.floor(app.zoom_text.y)},
@@ -332,12 +334,14 @@ draw_practice_screen :: proc(app: ^App, p: Palette, rem: f32) {
 				if kb_prev_ok && kb_prev.height > 1 {
 					app.zoom_kb.last_h = kb_prev.height
 				}
+				kb_glass := app.zoom_kb.x != 0 || app.zoom_kb.y != 0 || app.zoom_kb.moving || app.theme_id >= .Garden
 				kb_wrap := sati.Box_Config{
 					layout_direction = .TopToBottom,
 					width            = sati.fixed(kb_anchor_w),
 					alignment        = {x = .Center, y = .Start},
 					padding          = sati.insets(1.0 * rem),
-					backdrop_blur    = (app.zoom_kb.x != 0 || app.zoom_kb.y != 0 || app.zoom_kb.moving || app.theme_id >= .Garden) ? 10.0 : 0.0,
+					backdrop_blur    = (!app.settings.disable_blurs && kb_glass) ? 10.0 : 0.0,
+					color            = (app.settings.disable_blurs && kb_glass) ? sati.Color(with_alpha(p.bg, 0.78)) : nil,
 					floating         = sati.Floating_Config{
 						anchor  = .Parent,
 						offset  = {math.floor(app.zoom_kb.x), math.floor(app.zoom_kb.y)},
@@ -981,7 +985,11 @@ draw_text_area :: proc(
 			width            = sati.grow(),
 		}
 		if !focused {
-			lines_cfg.blur = 3.0
+			if app.settings.disable_blurs {
+				lines_cfg.opacity = 0.35
+			} else {
+				lines_cfg.blur = 3.0
+			}
 		}
 
 		if sati.box(lines_cfg, sati.id("text_lines")) {

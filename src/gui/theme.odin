@@ -630,3 +630,54 @@ make_palette :: proc(mode: Color_Theme_Id) -> Palette {
 
 	return p
 }
+
+// Syncs Keybr's active color palette into Sati's built-in widget theme so
+// text_input right-click context menus and built-in controls match Keybr.
+sync_sati_theme :: proc(p: Palette) {
+	tp := sati.Theme_Palette{
+		color_background         = p.bg,
+		color_recessed           = p.primary_d1,
+		color_input              = p.primary_d1,
+		color_sidebar            = p.primary_d1,
+		color_header             = p.primary_l1,
+		color_menu               = p.popup_bg,
+		color_surface            = p.primary_l1,
+		color_hovered            = p.primary_l1,
+		color_pressed            = p.primary_d1,
+		color_line               = p.separator,
+		color_border             = p.separator,
+		color_border_hovered     = p.accent,
+		color_menu_border        = p.separator,
+		color_text               = p.popup_fg,
+		color_text_bright        = p.popup_fg,
+		color_text_secondary     = p.text_f1,
+		color_text_muted         = p.text_f2,
+		color_text_subtle        = p.text_f2,
+		color_text_disabled      = p.text_f2,
+		color_accent             = p.accent,
+		color_primary            = p.accent,
+		color_primary_hovered    = p.accent,
+		color_primary_pressed    = p.accent,
+		color_accent_border      = p.accent,
+		color_accent_text        = p.popup_fg,
+		color_selected           = p.primary_l1,
+		color_selected_border    = p.accent,
+		color_selection_inactive = p.primary_d1,
+		color_focus_border       = p.accent,
+		color_text_selection     = with_alpha(p.accent, 0.35),
+		color_danger             = p.value_less,
+		color_danger_border      = p.value_less,
+		color_danger_fill        = with_alpha(p.value_less, 0.2),
+		color_danger_hovered     = p.value_less,
+		color_danger_pressed     = p.value_less,
+		color_folder             = p.accent,
+		color_scroll_thumb       = with_alpha(p.text_f2, 0.5),
+		color_success            = p.value_more,
+		color_success_fill       = with_alpha(p.value_more, 0.2),
+		color_warning            = p.accent,
+		color_warning_fill       = with_alpha(p.accent, 0.2),
+		color_info               = p.accent,
+		color_info_fill          = with_alpha(p.accent, 0.2),
+	}
+	sati.set_theme(sati.Theme{name = "keybr", dark = tp, light = tp}, .Dark)
+}

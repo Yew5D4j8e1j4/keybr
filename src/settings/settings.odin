@@ -152,6 +152,7 @@ Settings :: struct {
 	keyboard:      Keyboard_Settings,
 	speed_unit:    Speed_Unit,
 	practice_view: u8, // 0 = Normal, 1 = Compact, 2 = Bare
+	disable_blurs: bool,
 }
 
 // Returns upstream's exact default settings.

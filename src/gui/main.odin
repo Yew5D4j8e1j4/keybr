@@ -175,6 +175,9 @@ App :: struct {
 	window_state_path:  string,
 	win_state:          Window_State,
 	audio_warned:       bool,
+	sati_theme_synced:  bool,
+	last_sati_theme:    Color_Theme_Id,
+	last_sati_font:     Font_Theme_Id,
 }
 
 g_app: App
@@ -610,6 +613,15 @@ draw_ui :: proc(ctx: ^sati.Context) {
 	}
 	rem := rem_for_width(vp.x)
 	p := make_palette(app.theme_id)
+	if !app.sati_theme_synced || app.last_sati_theme != app.theme_id {
+		sync_sati_theme(p)
+		app.last_sati_theme = app.theme_id
+	}
+	if !app.sati_theme_synced || app.last_sati_font != app.font_theme_id {
+		_ = sati.set_default_font(app.font_ui)
+		app.last_sati_font = app.font_theme_id
+	}
+	app.sati_theme_synced = true
 
 	bg_img := theme_bg_image(app, app.theme_id)
 	root := sati.Box_Config{
@@ -1032,6 +1044,7 @@ main :: proc() {
 
 	opts := sati.DEFAULT_WINDOW
 	opts.fps = .OnDemand
+	opts.gpu = .Integrated
 	opts.app_id = "keybr"
 	opts.window_flags -= {.TRANSPARENT}
 
@@ -1081,6 +1094,8 @@ main :: proc() {
 	app.font_theme_id = .Open_Sans
 	app.font_ui       = app.ui_fonts[.Open_Sans]
 	app.font_ui_bold  = app.ui_fonts_bold[.Open_Sans]
+	_ = sati.set_default_font(app.font_ui)
+	sync_sati_theme(make_palette(app.theme_id))
 
 	// Rasterize verbatim ZonesLayer.tsx 37-path LeftHand & 38-path RightHand SVGs via Sati's Qt SVG engine
 	{

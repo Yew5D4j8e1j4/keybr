@@ -492,6 +492,8 @@ draw_settings_screen :: proc(app: ^App, p: Palette, rem: f32) {
 			}
 		}
 		draw_explainer(app, p, rem, "For the purpose of typing measurement, each word is standardized to be five characters or keystrokes in English, including spaces and punctuation.")
+		_ = keybr_checkbox(app, p, rem, "set_disable_blurs", "Disable background blurs (use transparency instead)", &app.draft_settings.disable_blurs)
+		draw_explainer(app, p, rem, "Replaces frosted-glass Gaussian backdrop blurs with lightweight semi-transparent panels.")
 	}
 
 	draw_fieldset_legend(app, p, rem, "Desktop integration")
