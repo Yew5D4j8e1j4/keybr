@@ -272,20 +272,9 @@ draw_practice_screen :: proc(app: ^App, p: Palette, rem: f32) {
 			if ta_prev_ok && ta_prev.height > 1 {
 				app.zoom_text.last_h = ta_prev.height
 			}
-			ta_glass := app.zoom_text.x != 0 || app.zoom_text.y != 0 || app.zoom_text.moving || app.theme_id >= .Garden
-			ta_wrap := sati.Box_Config{
-				layout_direction = .TopToBottom,
-				width            = sati.fixed(ta_w),
-				backdrop_blur    = (!app.settings.disable_blurs && ta_glass) ? 10.0 : 0.0,
-				color            = (app.settings.disable_blurs && ta_glass) ? sati.Color(with_alpha(p.bg, 0.78)) : nil,
-				floating         = sati.Floating_Config{
-					anchor  = .Parent,
-					offset  = {math.floor(app.zoom_text.x), math.floor(app.zoom_text.y)},
-					z_index = 0,
-				},
-			}
-			if sati.box(ta_wrap, sati.id("text_input_wrap")) {
-				zinter := sati.interact(config = {captures_wheel = true, pointer_only = true})
+			// Open control FIRST and run zoomer_update BEFORE configure_box so floating.offset
+			// uses the current frame's pointer position (0-frame lag, glued to cursor).
+			if _, zinter, ta_opened := sati.open_control(sati.id("text_input_wrap"), {captures_wheel = true, pointer_only = true, captures_touch_drag = true}); ta_opened {
 				show_z := zoomer_update(
 					&app.zoom_text,
 					zinter,
@@ -295,26 +284,41 @@ draw_practice_screen :: proc(app: ^App, p: Palette, rem: f32) {
 					ta_prev_ok ? ta_prev.width : ta_w,
 					ta_prev_ok ? ta_prev.height : ta_h,
 				)
-				if !app.is_focused && !app.tour_open {
-					if zinter.hovered && !app.zoom_text.moving do sati.set_cursor(.Pointer)
-					if zinter.activated && !(.Alt in zinter.press_modifiers) {
-						app.is_focused = true
-						app_reset_lesson(app)
+				ta_glass := app.zoom_text.x != 0 || app.zoom_text.y != 0 || app.zoom_text.moving || app.theme_id >= .Garden
+				ta_wrap := sati.Box_Config{
+					layout_direction = .TopToBottom,
+					width            = sati.fixed(ta_w),
+					backdrop_blur    = (!app.settings.disable_blurs && ta_glass) ? 10.0 : 0.0,
+					color            = (app.settings.disable_blurs && ta_glass) ? sati.Color(with_alpha(p.bg, 0.78)) : nil,
+					floating         = sati.Floating_Config{
+						anchor  = .Parent,
+						offset  = {math.floor(app.zoom_text.x), math.floor(app.zoom_text.y)},
+						z_index = 0,
+					},
+				}
+				if sati.configure_box(ta_wrap) {
+					if !app.is_focused && !app.tour_open {
+						if zinter.hovered && !app.zoom_text.moving do sati.set_cursor(.Pointer)
+						if zinter.activated && !(.Alt in zinter.press_modifiers) {
+							app.is_focused = true
+							app_reset_lesson(app)
+						}
+					} else if app.is_focused && !app.tour_open && app.hide_mouse_cursor && zinter.hovered && !app.zoom_text.moving {
+						sati.set_cursor(.None)
 					}
-				} else if app.is_focused && !app.tour_open && app.hide_mouse_cursor && zinter.hovered && !app.zoom_text.moving {
-					sati.set_cursor(.None)
+					if show_z {
+						sati.draw_line({0, 0}, {1, 0}, p.separator, 1, false, .Normalized)
+						sati.draw_line({0, 1}, {1, 1}, p.separator, 1, false, .Normalized)
+						sati.draw_line({0, 0}, {0, 1}, p.separator, 1, false, .Normalized)
+						sati.draw_line({1, 0}, {1, 1}, p.separator, 1, false, .Normalized)
+						draw_zoomer_icon(p, rem)
+					}
+					font_size := 2.0 * rem
+					if app.view_mode == .Compact do font_size = 3.0 * rem
+					if app.view_mode == .Bare do font_size = 4.0 * rem
+					draw_text_area(app, p, rem, font_size * ta_scale, &app.editor, app.tour_open || app.is_focused, app.tour_open)
 				}
-				if show_z {
-					sati.draw_line({0, 0}, {1, 0}, p.separator, 1, false, .Normalized)
-					sati.draw_line({0, 1}, {1, 1}, p.separator, 1, false, .Normalized)
-					sati.draw_line({0, 0}, {0, 1}, p.separator, 1, false, .Normalized)
-					sati.draw_line({1, 0}, {1, 1}, p.separator, 1, false, .Normalized)
-					draw_zoomer_icon(p, rem)
-				}
-				font_size := 2.0 * rem
-				if app.view_mode == .Compact do font_size = 3.0 * rem
-				if app.view_mode == .Bare do font_size = 4.0 * rem
-				draw_text_area(app, p, rem, font_size * ta_scale, &app.editor, app.tour_open || app.is_focused, app.tour_open)
+				sati.close_box()
 			}
 		}
 
@@ -334,22 +338,9 @@ draw_practice_screen :: proc(app: ^App, p: Palette, rem: f32) {
 				if kb_prev_ok && kb_prev.height > 1 {
 					app.zoom_kb.last_h = kb_prev.height
 				}
-				kb_glass := app.zoom_kb.x != 0 || app.zoom_kb.y != 0 || app.zoom_kb.moving || app.theme_id >= .Garden
-				kb_wrap := sati.Box_Config{
-					layout_direction = .TopToBottom,
-					width            = sati.fixed(kb_anchor_w),
-					alignment        = {x = .Center, y = .Start},
-					padding          = sati.insets(1.0 * rem),
-					backdrop_blur    = (!app.settings.disable_blurs && kb_glass) ? 10.0 : 0.0,
-					color            = (app.settings.disable_blurs && kb_glass) ? sati.Color(with_alpha(p.bg, 0.78)) : nil,
-					floating         = sati.Floating_Config{
-						anchor  = .Parent,
-						offset  = {math.floor(app.zoom_kb.x), math.floor(app.zoom_kb.y)},
-						z_index = 0,
-					},
-				}
-				if sati.box(kb_wrap, sati.id("keyboard_wrap")) {
-					kz := sati.interact(config = {captures_wheel = true, pointer_only = true})
+				// Open control FIRST and run zoomer_update BEFORE configure_box so floating.offset
+				// uses the current frame's pointer position (0-frame lag, glued to cursor).
+				if _, kz, kb_opened := sati.open_control(sati.id("keyboard_wrap"), {captures_wheel = true, pointer_only = true, captures_touch_drag = true}); kb_opened {
 					show_kz := zoomer_update(
 						&app.zoom_kb,
 						kz,
@@ -359,48 +350,65 @@ draw_practice_screen :: proc(app: ^App, p: Palette, rem: f32) {
 						kb_prev_ok ? kb_prev.width : kb_anchor_w,
 						kb_prev_ok ? kb_prev.height : kb_h,
 					)
-					if show_kz {
-						sati.draw_line({0, 0}, {1, 0}, p.separator, 1, false, .Normalized)
-						sati.draw_line({0, 1}, {1, 1}, p.separator, 1, false, .Normalized)
-						sati.draw_line({0, 0}, {0, 1}, p.separator, 1, false, .Normalized)
-						sati.draw_line({1, 0}, {1, 1}, p.separator, 1, false, .Normalized)
-						draw_zoomer_icon(p, rem)
+					kb_glass := app.zoom_kb.x != 0 || app.zoom_kb.y != 0 || app.zoom_kb.moving || app.theme_id >= .Garden
+					kb_wrap := sati.Box_Config{
+						layout_direction = .TopToBottom,
+						width            = sati.fixed(kb_anchor_w),
+						alignment        = {x = .Center, y = .Start},
+						padding          = sati.insets(1.0 * rem),
+						backdrop_blur    = (!app.settings.disable_blurs && kb_glass) ? 10.0 : 0.0,
+						color            = (app.settings.disable_blurs && kb_glass) ? sati.Color(with_alpha(p.bg, 0.78)) : nil,
+						floating         = sati.Floating_Config{
+							anchor  = .Parent,
+							offset  = {math.floor(app.zoom_kb.x), math.floor(app.zoom_kb.y)},
+							z_index = 0,
+						},
 					}
-					pointer_prog: f32 = 0
-					next_rune: rune = 0
-					pos := ti.text_input_pos(&app.editor)
-					if pos < len(app.editor.chars) {
-						next_rune = app.editor.chars[pos]
-					}
-					if app.is_focused && !app.tour_open && app.settings.keyboard.pointers && next_rune != 0 {
-						elapsed := now_s - app.pointer_idle_s
-						if elapsed >= 1.0 {
-							pointer_prog = f32(clamp((elapsed - 1.0) / 0.5, 0.0, 1.0))
-							if pointer_prog < 1.0 {
-								sati.request_frame()
-							}
-						} else {
-							sati.schedule_frame_in(f32(1.0 - elapsed))
+					if sati.configure_box(kb_wrap) {
+						if show_kz {
+							sati.draw_line({0, 0}, {1, 0}, p.separator, 1, false, .Normalized)
+							sati.draw_line({0, 1}, {1, 1}, p.separator, 1, false, .Normalized)
+							sati.draw_line({0, 0}, {0, 1}, p.separator, 1, false, .Normalized)
+							sati.draw_line({1, 0}, {1, 1}, p.separator, 1, false, .Normalized)
+							draw_zoomer_icon(p, rem)
 						}
-					}
+						pointer_prog: f32 = 0
+						next_rune: rune = 0
+						pos := ti.text_input_pos(&app.editor)
+						if pos < len(app.editor.chars) {
+							next_rune = app.editor.chars[pos]
+						}
+						if app.is_focused && !app.tour_open && app.settings.keyboard.pointers && next_rune != 0 {
+							elapsed := now_s - app.pointer_idle_s
+							if elapsed >= 1.0 {
+								pointer_prog = f32(clamp((elapsed - 1.0) / 0.5, 0.0, 1.0))
+								if pointer_prog < 1.0 {
+									sati.request_frame()
+								}
+							} else {
+								sati.schedule_frame_in(f32(1.0 - elapsed))
+							}
+						}
 
-					draw_virtual_keyboard(
-						app,
-						&app.keyboard,
-						p,
-						16.0 * rem * kb_scale,
-						app.settings.keyboard.colors,
-						app.is_focused || app.tour_open,
-						app.settings.keyboard.pointers && !app.tour_open,
-						&app.depressed_keys,
-						next_rune,
-						pointer_prog,
-						app.last_lesson_ov.valid ? &app.last_lesson_ov : nil,
-						"practice_kb",
-						false,
-						nil,
-						app.caps_lock_on,
-					)
+						draw_virtual_keyboard(
+							app,
+							&app.keyboard,
+							p,
+							16.0 * rem * kb_scale,
+							app.settings.keyboard.colors,
+							app.is_focused || app.tour_open,
+							app.settings.keyboard.pointers && !app.tour_open,
+							&app.depressed_keys,
+							next_rune,
+							pointer_prog,
+							app.last_lesson_ov.valid ? &app.last_lesson_ov : nil,
+							"practice_kb",
+							false,
+							nil,
+							app.caps_lock_on,
+						)
+					}
+					sati.close_box()
 				}
 			}
 		}

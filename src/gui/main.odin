@@ -1043,7 +1043,8 @@ main :: proc() {
 	}
 
 	opts := sati.DEFAULT_WINDOW
-	opts.fps = .OnDemand
+	opts.fps = .LowLatency
+	opts.allowed_frames_in_flight = 3
 	opts.gpu = .Integrated
 	opts.app_id = "keybr"
 	opts.window_flags -= {.TRANSPARENT}
