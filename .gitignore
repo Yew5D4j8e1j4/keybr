@@ -1,0 +1,14 @@
+# Compiled binaries
+/keybr
+/profiling/history_bench
+/profiling/assets_bench/assets_bench
+
+# Build artifacts & temporary files
+*.o
+*.a
+*.so
+*.pkg.tar.*
+/pkg/
+/src-pkg/
+*.log
+.DS_Store
