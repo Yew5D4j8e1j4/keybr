@@ -50,8 +50,8 @@ Zoom_State :: struct {
 	hover:        bool,
 	was_hovered:  bool,
 	hover_until:  f64,
-	moving:       bool,
-	last_pointer: [2]f32,
+	moving:      bool,
+	grab_offset: [2]f32,
 }
 
 zoom_state_scale :: proc(z: ^Zoom_State) -> f32 {
@@ -129,15 +129,14 @@ zoomer_update :: proc(
 	if inter.pressed && inter.captured && !z.moving {
 		z.moving = true
 		z.hover = false
-		z.last_pointer = sati.get_pointer_position()
+		z.grab_offset = {z.x - inter.press_origin.x, z.y - inter.press_origin.y}
 	}
 
 	if z.moving {
 		if inter.captured {
-			mp := sati.get_pointer_position()
-			z.x += mp.x - z.last_pointer.x
-			z.y += mp.y - z.last_pointer.y
-			z.last_pointer = mp
+			mp := inter.pointer_position
+			z.x = mp.x + z.grab_offset.x
+			z.y = mp.y + z.grab_offset.y
 		} else {
 			z.moving = false
 			z.hover = true

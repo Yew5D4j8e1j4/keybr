@@ -6,6 +6,7 @@ BIN="${BIN:-$ROOT/keybr}"
 APPDIR="$ROOT/build/AppDir"
 OUT_APPIMAGE="${OUT_APPIMAGE:-$ROOT/Keybr-x86_64.AppImage}"
 TOOL_CACHE="${APPIMAGETOOL_CACHE:-$ROOT/../lib/appimagetool-x86_64.AppImage}"
+RUNTIME_CACHE="${APPIMAGE_RUNTIME_CACHE:-$ROOT/../lib/runtime-x86_64}"
 
 if [[ ! -x "$BIN" ]]; then
     echo "error: binary not found at $BIN — run ./build.sh release first"
@@ -59,8 +60,15 @@ else
     APPIMAGETOOL="$TOOL_CACHE"
 fi
 
+if [[ ! -f "$RUNTIME_CACHE" ]]; then
+    echo "=== Downloading AppImage type2 runtime -> $RUNTIME_CACHE ==="
+    mkdir -p "$(dirname "$RUNTIME_CACHE")"
+    curl -4 -fL "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64" \
+        -o "$RUNTIME_CACHE"
+fi
+
 echo "=== Building $OUT_APPIMAGE ==="
 rm -f "$OUT_APPIMAGE"
-ARCH=x86_64 "$APPIMAGETOOL" --appimage-extract-and-run --no-appstream "$APPDIR" "$OUT_APPIMAGE"
+ARCH=x86_64 "$APPIMAGETOOL" --appimage-extract-and-run --no-appstream --runtime-file "$RUNTIME_CACHE" "$APPDIR" "$OUT_APPIMAGE"
 chmod +x "$OUT_APPIMAGE"
 ls -lh "$OUT_APPIMAGE"
