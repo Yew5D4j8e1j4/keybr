@@ -494,6 +494,29 @@ draw_settings_screen :: proc(app: ^App, p: Palette, rem: f32) {
 		draw_explainer(app, p, rem, "For the purpose of typing measurement, each word is standardized to be five characters or keystrokes in English, including spaces and punctuation.")
 	}
 
+	draw_fieldset_legend(app, p, rem, "Desktop integration")
+	if sati.box(fieldset_cfg(p, rem)) {
+		installed := desktop_entry_is_installed()
+		if sati.box(field_row_cfg(rem)) {
+			draw_field_label(app, p, rem, "App launcher:")
+			status_lbl := installed ? "Installed in application menu" : "Not installed"
+			ui_text(status_lbl, app.font_ui, 0.95 * rem, installed ? p.value_more : p.text_f1)
+			if sati.box(sati.Box_Config{width = sati.grow()}) {}
+			if installed {
+				if keybr_button(app, p, rem, "btn_desktop_remove", "Remove from Launcher", .Delete_Forever, 18.0) {
+					ok, msg := desktop_entry_remove()
+					app_push_message_toast(app, ok ? .Info : .Error, msg)
+				}
+			} else {
+				if keybr_button(app, p, rem, "btn_desktop_install", "Add to Launcher", .Check_Circle, 16.0) {
+					ok, msg := desktop_entry_install()
+					app_push_message_toast(app, ok ? .Info : .Error, msg)
+				}
+			}
+		}
+		draw_explainer(app, p, rem, "Creates or removes a ~/.local/share/applications/keybr.desktop entry and icon so Keybr appears in your desktop application launcher.")
+	}
+
 	ftr := sati.Box_Config{
 		layout_direction = .LeftToRight,
 		width            = sati.grow(),
@@ -512,7 +535,9 @@ draw_settings_screen :: proc(app: ^App, p: Palette, rem: f32) {
 			              app.draft_settings.keyboard.zones != app.settings.keyboard.zones
 			app.settings = app.draft_settings
 			cfg.settings_validate(&app.settings)
-			_ = store.settings_save(app.paths.settings_path, app.settings)
+			if store.settings_save(app.paths.settings_path, app.settings) != .None {
+				app_push_message_toast(app, .Error, "Failed to save settings to disk.")
+			}
 			if kb_changed {
 				app_init_language_and_history(app)
 			} else {
@@ -607,13 +632,20 @@ draw_profile_screen :: proc(app: ^App, p: Palette, rem: f32) {
 						merged := hist.merge_results(existing[:], imported, context.temp_allocator)
 						if store.history_write_all(app.paths.history_path, merged) == .None {
 							app_init_language_and_history(app)
-							app.profile_status_msg = fmt.aprintf("Imported %d lessons (total %d).", len(imported), len(merged), allocator = virtual.arena_allocator(&app.arena))
+							msg := fmt.aprintf("Imported %d lessons (total %d).", len(imported), len(merged), allocator = virtual.arena_allocator(&app.arena))
+							app.profile_status_msg = msg
+							app_push_message_toast(app, .Info, msg)
+						} else {
+							app.profile_status_msg = "Failed to save imported history."
+							app_push_message_toast(app, .Error, "Failed to write history file.")
 						}
 					} else {
 						app.profile_status_msg = "Failed to parse JSON file."
+						app_push_message_toast(app, .Error, "Invalid or corrupt typing-data.json file.")
 					}
 				} else {
 					app.profile_status_msg = "Failed to read selected file."
+					app_push_message_toast(app, .Error, "Failed to read selected file.")
 				}
 			}
 		}
@@ -629,8 +661,16 @@ draw_profile_screen :: proc(app: ^App, p: Palette, rem: f32) {
 				})
 				if json_bytes, jerr := hist.results_to_json(results_arr[:], context.temp_allocator); jerr == nil {
 					if os.write_entire_file(dlg_res.paths[0], json_bytes) == nil {
-						app.profile_status_msg = fmt.aprintf("Exported %d lessons.", len(results_arr), allocator = virtual.arena_allocator(&app.arena))
+						msg := fmt.aprintf("Exported %d lessons.", len(results_arr), allocator = virtual.arena_allocator(&app.arena))
+						app.profile_status_msg = msg
+						app_push_message_toast(app, .Info, msg)
+					} else {
+						app.profile_status_msg = "Failed to write export file."
+						app_push_message_toast(app, .Error, "Failed to write export JSON file.")
 					}
+				} else {
+					app.profile_status_msg = "Failed to serialize history."
+					app_push_message_toast(app, .Error, "Failed to serialize typing data.")
 				}
 			}
 		}

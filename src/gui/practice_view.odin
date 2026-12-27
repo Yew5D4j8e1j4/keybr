@@ -23,6 +23,8 @@ Toast_Kind :: enum {
 	Top_Speed,
 	Top_Score,
 	Daily_Goal,
+	Info,
+	Error,
 }
 
 Toast_Item :: struct {
@@ -30,6 +32,8 @@ Toast_Item :: struct {
 	letter:    rune,
 	created_s: f64,
 	paused:    bool,
+	msg:       [128]u8,
+	msg_len:   int,
 }
 
 Hover_Popup_State :: enum {
@@ -1403,11 +1407,12 @@ draw_toaster :: proc(app: ^App, p: Palette, rem: f32) {
 	w := 0
 	for i in 0 ..< app.toast_count {
 		t := app.toasts[i]
-		if !t.paused && now_s - t.created_s >= 3.0 {
+		dur: f64 = t.kind == .Error ? 5.0 : 3.0
+		if !t.paused && now_s - t.created_s >= dur {
 			continue
 		}
 		if !t.paused {
-			sati.schedule_frame_in(f32(max(0.05, 3.0 - (now_s - t.created_s))))
+			sati.schedule_frame_in(f32(max(0.05, dur - (now_s - t.created_s))))
 		}
 		app.toasts[w] = t
 		w += 1
@@ -1455,6 +1460,10 @@ draw_toaster :: proc(app: ^App, p: Palette, rem: f32) {
 					draw_icon(.Trophy, 5.0 * rem, p.accent)
 				case .Daily_Goal:
 					draw_icon(.Check_Circle, 5.0 * rem, p.value_more)
+				case .Info:
+					draw_icon(.Check_Circle, 2.5 * rem, p.value_more)
+				case .Error:
+					draw_icon(.Delete_Forever, 2.5 * rem, p.value_less)
 				}
 				shadows := []sati.Shadow{{offset = {0, 0.5 * rem}, blur = 3.0 * rem, color = p.shadow}}
 				mcfg := sati.Box_Config{
@@ -1469,8 +1478,10 @@ draw_toaster :: proc(app: ^App, p: Palette, rem: f32) {
 					case .Top_Speed:  msg = "Top speed!"
 					case .Top_Score:  msg = "Top score!"
 					case .Daily_Goal: msg = "Daily goal reached!"
+					case .Info, .Error:
+						msg = string(t.msg[:t.msg_len])
 					}
-					ui_text(msg, app.font_ui, 1.0 * rem, p.popup_fg)
+					ui_text(msg, app.font_ui, 1.0 * rem, t.kind == .Error ? p.value_less : p.popup_fg)
 				}
 			}
 		}

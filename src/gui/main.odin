@@ -170,6 +170,11 @@ App :: struct {
 
 	// Editable buffer for Settings -> Custom text
 	custom_text_buf:    [dynamic]u8,
+
+	// Window persistence & desktop launcher state
+	window_state_path:  string,
+	win_state:          Window_State,
+	audio_warned:       bool,
 }
 
 g_app: App
@@ -187,6 +192,15 @@ app_push_toast :: proc(app: ^App, kind: Toast_Kind, letter: rune = 0) {
 		created_s = sati.get_frame_time(),
 	}
 	app.toast_count += 1
+}
+
+app_push_message_toast :: proc(app: ^App, kind: Toast_Kind, msg: string) {
+	app_push_toast(app, kind, 0)
+	t := &app.toasts[app.toast_count - 1]
+	n := min(len(msg), len(t.msg))
+	copy(t.msg[:n], msg[:n])
+	t.msg_len = n
+	sati.request_frame()
 }
 
 app_init_language_and_history :: proc(app: ^App) {
@@ -583,6 +597,17 @@ draw_ui :: proc(ctx: ^sati.Context) {
 	process_input_events(app)
 
 	vp := sati.get_viewport_size()
+	if !app.is_maximized {
+		if ws, ok := sati.get_window_size(); ok && ws.x >= 400 && ws.y >= 300 {
+			app.win_state.width = ws.x
+			app.win_state.height = ws.y
+		}
+	}
+	app.win_state.maximized = app.is_maximized
+	if app.sounds.failed && !app.audio_warned && app.settings.sound.play_sounds != .None {
+		app.audio_warned = true
+		app_push_message_toast(app, .Error, "Audio output unavailable; running muted.")
+	}
 	rem := rem_for_width(vp.x)
 	p := make_palette(app.theme_id)
 
@@ -600,17 +625,28 @@ draw_ui :: proc(ctx: ^sati.Context) {
 		// Left balancing spacer (12rem) from Template.bodyAlt
 		if sati.box(sati.Box_Config{width = sati.fixed(12.0 * rem), height = sati.grow()}) {}
 
-		// Center scrollable main area centering <Screen>
-		main_cfg := sati.Box_Config{
-			layout_direction = .TopToBottom,
-			width            = sati.grow(),
-			height           = sati.grow(),
-			alignment        = {x = .Center, y = .Start},
-			clip             = {vertical = true},
-			scroll           = {vertical = true},
+		// Center scrollable main area centering <Screen> with theme-matching scrollbar
+		pane_cfg := sati.DEFAULT_SCROLL_PANE
+		pane_cfg.layout_direction = .TopToBottom
+		pane_cfg.width = sati.grow()
+		pane_cfg.height = sati.grow()
+		pane_cfg.alignment = {x = .Center, y = .Start}
+		pane_cfg.clip = {vertical = true}
+		pane_cfg.scroll = {vertical = true}
+		pane_cfg.scroll_bar = true
+		pane_cfg.scroll_bar_config = sati.Scrollbar_Config{
+			color_track         = with_alpha(p.primary_d1, 0.35),
+			color_thumb         = with_alpha(p.text_f2, 0.50),
+			color_thumb_hovered = with_alpha(p.text_f1, 0.72),
+			color_thumb_pressed = p.accent,
+			thickness           = 10,
+			thumb_min           = 32,
+			thumb_inset         = 2,
+			thumb_radius        = 4,
+			auto_hide           = true,
 		}
 
-		if sati.box(main_cfg, sati.id("main_area")) {
+		if sati.scroll_pane(pane_cfg, sati.id("main_area")) {
 			switch app.active_page {
 			case .Practice:    draw_practice_screen(app, p, rem)
 			case .Settings:    draw_settings_screen(app, p, rem)
@@ -928,6 +964,13 @@ scancode_to_key_id :: proc(sc: u32) -> kb.Key_Id {
 }
 
 main :: proc() {
+	inst_lock := single_instance_acquire()
+	if !inst_lock.locked {
+		fmt.eprintln("keybr: another instance is already running (pass --new-instance to override).")
+		return
+	}
+	defer single_instance_release(&inst_lock)
+
 	app := &g_app
 	_ = virtual.arena_init_growing(&app.arena)
 	_ = virtual.arena_init_growing(&app.lesson_arena)
@@ -936,8 +979,14 @@ main :: proc() {
 
 	alloc := virtual.arena_allocator(&app.arena)
 	app.paths = store.default_paths(alloc)
+	app.window_state_path, _  = filepath.join({app.paths.config_dir, "window.json"}, alloc)
 	app.google_client_path, _ = filepath.join({app.paths.config_dir, "google_client.json"}, alloc)
 	app.google_token_path, _  = filepath.join({app.paths.config_dir, "google_token.json"}, alloc)
+	app.win_state = {width = 1440, height = 900, maximized = false}
+	if loaded_win, ok := window_state_load(app.window_state_path); ok {
+		app.win_state = loaded_win
+	}
+	defer window_state_save(app.window_state_path, app.win_state)
 	app.sync_session.history_path = app.paths.history_path
 	app.sync_session.transport = gsync.curl_transport
 	if client, cerr := gsync.load_client_config(app.google_client_path, alloc); cerr == .None {
@@ -983,14 +1032,21 @@ main :: proc() {
 
 	opts := sati.DEFAULT_WINDOW
 	opts.fps = .OnDemand
+	opts.app_id = "keybr"
 	opts.window_flags -= {.TRANSPARENT}
 
-	if err := sati.init("keybr", 1440, 900, opts, draw_ui); err != .None {
+	if err := sati.init("keybr", app.win_state.width, app.win_state.height, opts, draw_ui); err != .None {
 		fmt.eprintln("keybr: failed to initialize Sati:", err)
 		return
 	}
 	defer sati.deinit()
 	defer sound_player_destroy(&app.sounds)
+	if app.win_state.maximized {
+		_ = sati.maximize_window()
+		app.is_maximized = true
+	}
+	// 3x snappier mouse wheel scrolling (108px per notch vs Sati's 36px default).
+	sati.set_scroll_step(108.0)
 
 	app.font_mono, _      = sati.load_font_data(FONT_MONO_TTF[:], 16)
 	app.font_mono_bold, _ = sati.load_font_data(FONT_MONO_B_TTF[:], 16)

@@ -8,6 +8,8 @@
 *.a
 *.so
 *.pkg.tar.*
+*.AppImage
+/build/
 /pkg/
 /src-pkg/
 *.log
