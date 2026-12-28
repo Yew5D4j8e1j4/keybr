@@ -116,8 +116,8 @@ draw_settings_screen :: proc(app: ^App, p: Palette, rem: f32) {
 		alignment        = {x = .End, y = .Center},
 	}
 	if sati.box(top_row) {
-		lbl := app.show_explainers ? "▼ Hide explanations" : "► Explain settings"
-		if keybr_button(app, p, rem, "btn_explain_settings", lbl, nil, 14.0) {
+		lbl := app.show_explainers ? "Hide explanations" : "Explain settings"
+		if keybr_button(app, p, rem, "btn_explain_settings", lbl, nil, 14.0, app.show_explainers) {
 			app.show_explainers = !app.show_explainers
 		}
 	}
@@ -561,7 +561,7 @@ field_row_cfg :: proc(rem: f32) -> sati.Box_Config {
 }
 
 draw_field_label :: proc(app: ^App, p: Palette, rem: f32, label: string) {
-	lcfg := sati.Box_Config{width = sati.fixed(10.0 * rem)}
+	lcfg := sati.Box_Config{width = sati.fit(10.0 * rem)}
 	if sati.box(lcfg) {
 		ui_text(label, app.font_ui, 1.0 * rem, p.text)
 	}

@@ -38,6 +38,7 @@ keybr_button :: proc(
 	label: string,
 	icon: Maybe(Icon_Kind) = nil,
 	min_w_rem: f32 = 10.0,
+	disclosure: Maybe(bool) = nil,
 ) -> bool {
 	clicked := false
 	id := sati.id(id_str)
@@ -62,13 +63,49 @@ keybr_button :: proc(
 		if inter.activated {
 			clicked = true
 		}
-		if ic, has_ic := icon.?; has_ic {
+		if open, has_disc := disclosure.?; has_disc {
+			draw_disclosure_arrow(0.75 * rem, p.button_fg, open)
+		} else if ic, has_ic := icon.?; has_ic {
 			draw_icon(ic, 1.4 * rem, p.button_fg, p.button_bg)
 		}
 		upper := strings.to_upper(label, context.temp_allocator)
 		ui_text(upper, app.font_ui, 0.85 * rem, p.button_fg)
 	}
 	return clicked
+}
+
+Disclosure_Arrow_Data :: struct {
+	color: sati.RGBA,
+	open:  bool,
+}
+
+paint_disclosure_arrow :: proc(canvas: ^sati.Paint_Canvas, bounds: sati.Bounds, raw_data: rawptr) {
+	data := (^Disclosure_Arrow_Data)(raw_data)^
+	w := bounds.width
+	h := bounds.height
+	if data.open {
+		// Downward-pointing triangle (▼)
+		p0 := [2]f32{w * 0.12, h * 0.25}
+		p1 := [2]f32{w * 0.88, h * 0.25}
+		p2 := [2]f32{w * 0.50, h * 0.80}
+		sati.paint_canvas_triangle(canvas, p0, p1, p2, data.color)
+	} else {
+		// Right-pointing triangle (►)
+		p0 := [2]f32{w * 0.25, h * 0.12}
+		p1 := [2]f32{w * 0.80, h * 0.50}
+		p2 := [2]f32{w * 0.25, h * 0.88}
+		sati.paint_canvas_triangle(canvas, p0, p1, p2, data.color)
+	}
+}
+
+draw_disclosure_arrow :: proc(size: f32, color: sati.RGBA, open: bool) {
+	acfg := sati.Box_Config{
+		width  = sati.fixed(size),
+		height = sati.fixed(size),
+	}
+	if sati.box(acfg) {
+		sati.draw_custom(paint_disclosure_arrow, Disclosure_Arrow_Data{color = color, open = open})
+	}
 }
 
 // IconButton.tsx + IconButton.module.less:
@@ -295,11 +332,11 @@ keybr_option_list :: proc(
 		if sati.box(lcfg) {
 			ui_text(current_label, app.font_ui, 1.0 * rem, p.button_fg)
 		}
-		ui_text(is_open ? "▼" : "►", app.font_ui, 0.85 * rem, p.button_fg)
+		draw_disclosure_arrow(0.75 * rem, p.button_fg, is_open)
 	}
 
 	if is_open && btn_elem.id != 0 {
-		shadows := []sati.Shadow{{offset = {0, 0.5 * rem}, blur = 3.0 * rem, color = p.shadow}}
+		shadows := []sati.Shadow{{offset = {0, 0.35 * rem}, blur = 1.25 * rem, color = with_alpha(p.shadow, min(p.shadow.a, 0.42))}}
 		mcfg := sati.Box_Config{
 			layout_direction = .TopToBottom,
 			width            = sati.fixed(min_w_rem * rem),
