@@ -2,7 +2,7 @@ package main
 
 // 1:1 keybr.com theme palettes & responsive rem scaling.
 // Every hex value is exact LESS output from keybr-themes/lib/themes/*.less.
-// Every sRGB color is converted to linear RGBA via sati.color_from_srgb.
+// Direct sRGB RGBA matching Sati's sRGB ARGB32_Premultiplied pipeline.
 
 import kcol "keybr:color"
 import sati "sati:."
@@ -178,10 +178,7 @@ rem_for_width :: proc(viewport_w: f32) -> f32 {
 }
 
 srgb_hex :: proc(hex: u32, alpha: f32 = 1.0) -> sati.RGBA {
-	r := f32((hex >> 16) & 0xFF) / 255.0
-	g := f32((hex >> 8) & 0xFF) / 255.0
-	b := f32(hex & 0xFF) / 255.0
-	return sati.color_from_srgb({r, g, b, alpha})
+	return sati.color_hex(hex, alpha)
 }
 
 srgb_rgb :: proc(hex: u32) -> kcol.Rgb {
@@ -199,7 +196,7 @@ with_alpha :: proc(c: sati.RGBA, a: f32) -> sati.RGBA {
 
 confidence_color :: proc(p: Palette, conf: f64) -> sati.RGBA {
 	mixed := kcol.mix_colors(p.slow_key_srgb, p.fast_key_srgb, clamp(conf, 0, 1))
-	return sati.color_from_srgb({f32(mixed.r), f32(mixed.g), f32(mixed.b), 1.0})
+	return sati.RGBA{f32(mixed.r), f32(mixed.g), f32(mixed.b), 1.0}
 }
 
 make_palette :: proc(mode: Color_Theme_Id) -> Palette {
