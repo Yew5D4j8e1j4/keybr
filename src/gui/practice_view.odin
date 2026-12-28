@@ -284,7 +284,7 @@ draw_practice_screen :: proc(app: ^App, p: Palette, rem: f32) {
 					ta_prev_ok ? ta_prev.height : ta_h,
 				)
 				ta_glass := app.zoom_text.x != 0 || app.zoom_text.y != 0 || app.zoom_text.moving || app.theme_id >= .Garden
-				ta_wrap := sati.Box_Config{
+				ta_wrap := sati.Rich_Box_Config{
 					layout_direction = .TopToBottom,
 					width            = sati.fixed(ta_w),
 					backdrop_blur    = (!app.settings.disable_blurs && ta_glass) ? 10.0 : 0.0,
@@ -295,7 +295,7 @@ draw_practice_screen :: proc(app: ^App, p: Palette, rem: f32) {
 						z_index = 0,
 					},
 				}
-				if sati.configure_box(ta_wrap) {
+				if sati.configure_rich_box(ta_wrap) {
 					if !app.is_focused && !app.tour_open {
 						if zinter.hovered && !app.zoom_text.moving do sati.set_cursor(.Pointer)
 						if zinter.activated && !(.Alt in zinter.press_modifiers) {
@@ -350,7 +350,7 @@ draw_practice_screen :: proc(app: ^App, p: Palette, rem: f32) {
 						kb_prev_ok ? kb_prev.height : kb_h,
 					)
 					kb_glass := app.zoom_kb.x != 0 || app.zoom_kb.y != 0 || app.zoom_kb.moving || app.theme_id >= .Garden
-					kb_wrap := sati.Box_Config{
+					kb_wrap := sati.Rich_Box_Config{
 						layout_direction = .TopToBottom,
 						width            = sati.fixed(kb_anchor_w),
 						alignment        = {x = .Center, y = .Start},
@@ -363,7 +363,7 @@ draw_practice_screen :: proc(app: ^App, p: Palette, rem: f32) {
 							z_index = 0,
 						},
 					}
-					if sati.configure_box(kb_wrap) {
+					if sati.configure_rich_box(kb_wrap) {
 						if show_kz {
 							sati.draw_line({0, 0}, {1, 0}, p.separator, 1, false, .Normalized)
 							sati.draw_line({0, 1}, {1, 1}, p.separator, 1, false, .Normalized)
@@ -424,7 +424,7 @@ draw_practice_screen :: proc(app: ^App, p: Palette, rem: f32) {
 }
 
 draw_practice_controls :: proc(app: ^App, p: Palette, rem: f32) {
-	ccfg := sati.Box_Config{
+	ccfg := sati.Rich_Box_Config{
 		layout_direction = .LeftToRight,
 		alignment        = {x = .Start, y = .Center},
 		child_gap        = 0.25 * rem,
@@ -436,7 +436,7 @@ draw_practice_controls :: proc(app: ^App, p: Palette, rem: f32) {
 			z_index          = 20,
 		},
 	}
-	if sati.box(ccfg, sati.id("practice_controls")) {
+	if sati.rich_box(ccfg, sati.id("practice_controls")) {
 		if clicked, _ := keybr_icon_button(p, rem, "ctrl_help", .Help_Circle, {}, "Show a guided tour with help slides."); clicked {
 			app.view_mode = .Normal
 			app.tour_open = true
@@ -482,7 +482,7 @@ draw_practice_controls :: proc(app: ^App, p: Palette, rem: f32) {
 // Zoomer.tsx:108-110 + Zoomer.module.less:12-16 + Icon.module.less:6-8:
 // bare mdiCursorMove icon (1.8rem, --Button__background-color) at bottom-right.
 draw_zoomer_icon :: proc(p: Palette, rem: f32) {
-	icfg := sati.Box_Config{
+	icfg := sati.Rich_Box_Config{
 		floating = sati.Floating_Config{
 			anchor           = .Parent,
 			target_alignment = {x = .End, y = .End},
@@ -490,7 +490,7 @@ draw_zoomer_icon :: proc(p: Palette, rem: f32) {
 			z_index          = 25,
 		},
 	}
-	if sati.box(icfg) {
+	if sati.rich_box(icfg) {
 		draw_icon(.Cursor_Move, 1.8 * rem, p.button_bg, p.bg)
 	}
 }
@@ -626,7 +626,7 @@ draw_indicator_label :: proc(app: ^App, p: Palette, rem: f32, name: string) {
 draw_gauge_tooltip :: proc(app: ^App, p: Palette, rem: f32, msg: string) {
 	borders := []sati.Border{{width = sati.insets(1), color = p.separator}}
 	shadows := []sati.Shadow{{offset = {0, 0.25 * rem}, blur = 0.75 * rem, color = p.shadow}}
-	tcfg := sati.Box_Config{
+	tcfg := sati.Rich_Box_Config{
 		padding  = {left = 0.6 * rem, right = 0.6 * rem, top = 0.35 * rem, bottom = 0.35 * rem},
 		color    = p.popup_bg,
 		border   = borders,
@@ -639,7 +639,7 @@ draw_gauge_tooltip :: proc(app: ^App, p: Palette, rem: f32, msg: string) {
 			z_index          = 310,
 		},
 	}
-	if sati.box(tcfg) {
+	if sati.rich_box(tcfg) {
 		ui_text(msg, app.font_ui, 0.85 * rem, p.popup_fg)
 	}
 }
@@ -889,7 +889,7 @@ draw_key_extended_popup :: proc(app: ^App, p: Palette, rem: f32, idx: int) {
 
 	borders := []sati.Border{{width = sati.insets(1), color = p.separator}}
 	shadows := []sati.Shadow{{offset = {0, 0.5 * rem}, blur = 3.0 * rem, color = p.shadow}}
-	pcfg := sati.Box_Config{
+	pcfg := sati.Rich_Box_Config{
 		layout_direction = .TopToBottom,
 		width            = sati.fixed(42.0 * rem),
 		padding          = sati.insets(rem + 1),
@@ -906,7 +906,7 @@ draw_key_extended_popup :: proc(app: ^App, p: Palette, rem: f32, idx: int) {
 			z_index          = 300,
 		},
 	}
-	if sati.box(pcfg, sati.id("key_ext_popup")) {
+	if sati.rich_box(pcfg, sati.id("key_ext_popup")) {
 		inter := sati.interact(config = {pointer_only = true})
 		app.key_popup_hovered = inter.hovered
 		hcfg := sati.Box_Config{
@@ -951,7 +951,7 @@ draw_key_extended_popup :: proc(app: ^App, p: Palette, rem: f32, idx: int) {
 		}
 		if sati.box(ccfg) {
 			sati.draw_custom(paint_key_details_chart, cd)
-			tlabel := sati.Box_Config{
+			tlabel := sati.Rich_Box_Config{
 				floating = sati.Floating_Config{
 					anchor           = .Parent,
 					target_alignment = {x = .End, y = .Start},
@@ -960,7 +960,7 @@ draw_key_extended_popup :: proc(app: ^App, p: Palette, rem: f32, idx: int) {
 					z_index          = 2,
 				},
 			}
-			if sati.box(tlabel) {
+			if sati.rich_box(tlabel) {
 				ui_text(fmt.tprintf("Target: %s", format_speed_val(app.settings.lesson.target_speed, app.settings.speed_unit)), app.font_mono, 0.75 * rem, p.chart_threshold)
 			}
 		}
@@ -987,7 +987,7 @@ draw_text_area :: proc(
 
 	if sati.box(root_cfg, sati.id("text_area")) {
 		max_cols := max(20, int((60.0 * rem) / max(1.0, char_w)))
-		lines_cfg := sati.Box_Config{
+		lines_cfg := sati.Rich_Box_Config{
 			layout_direction = .TopToBottom,
 			width            = sati.grow(),
 		}
@@ -999,7 +999,7 @@ draw_text_area :: proc(
 			}
 		}
 
-		if sati.box(lines_cfg, sati.id("text_lines")) {
+		if sati.rich_box(lines_cfg, sati.id("text_lines")) {
 			// Build rendered stream matching textinput.ts #update():
 			// typed chars [0..<pos] + inline garbage chars ONLY when !stop_on_error + remaining chars [pos..<len].
 			Render_Char :: struct {
@@ -1156,7 +1156,7 @@ draw_text_area :: proc(
 
 				switch app.settings.text_display.caret_shape {
 				case .Block:
-					cur_cfg := sati.Box_Config{
+					cur_cfg := sati.Rich_Box_Config{
 						width     = sati.fixed(char_w),
 						height    = sati.fixed(line_h),
 						alignment = {x = .Center, y = .Center},
@@ -1167,13 +1167,13 @@ draw_text_area :: proc(
 							z_index = 5,
 						},
 					}
-					if sati.box(cur_cfg) {
+					if sati.rich_box(cur_cfg) {
 						buf, nb := utf8.encode_rune(cursor_disp_rune)
 						ui_text(string(buf[:nb]), app.font_mono, font_size, p.cursor_fg, line_h)
 					}
 				case .Box:
 					box_border := []sati.Border{{width = sati.insets(1), color = p.cursor_bg}}
-					cur_cfg := sati.Box_Config{
+					cur_cfg := sati.Rich_Box_Config{
 						width    = sati.fixed(char_w + 4),
 						height   = sati.fixed(line_h + 4),
 						border   = box_border,
@@ -1183,9 +1183,9 @@ draw_text_area :: proc(
 							z_index = 5,
 						},
 					}
-					if sati.box(cur_cfg) {}
+					if sati.rich_box(cur_cfg) {}
 				case .Line:
-					cur_cfg := sati.Box_Config{
+					cur_cfg := sati.Rich_Box_Config{
 						width    = sati.fixed(2),
 						height   = sati.fixed(line_h),
 						color    = p.cursor_bg,
@@ -1195,9 +1195,9 @@ draw_text_area :: proc(
 							z_index = 5,
 						},
 					}
-					if sati.box(cur_cfg) {}
+					if sati.rich_box(cur_cfg) {}
 				case .Underline:
-					cur_cfg := sati.Box_Config{
+					cur_cfg := sati.Rich_Box_Config{
 						width    = sati.fixed(char_w),
 						height   = sati.fixed(2),
 						color    = p.cursor_bg,
@@ -1207,7 +1207,7 @@ draw_text_area :: proc(
 							z_index = 5,
 						},
 					}
-					if sati.box(cur_cfg) {}
+					if sati.rich_box(cur_cfg) {}
 				}
 			} else {
 				app.caret_valid = false
@@ -1226,7 +1226,7 @@ draw_text_area :: proc(
 draw_textarea_banner :: proc(app: ^App, p: Palette, rem: f32, msg: string) {
 	borders := []sati.Border{{width = sati.insets(1), color = p.separator}}
 	shadows := []sati.Shadow{{offset = {0, 0}, blur = 1.0 * rem, color = p.shadow}}
-	bcfg := sati.Box_Config{
+	bcfg := sati.Rich_Box_Config{
 		padding  = {left = 2.0 * rem + 1, right = 2.0 * rem + 1, top = 0.5 * rem + 1, bottom = 0.5 * rem + 1},
 		color    = p.popup_bg,
 		border   = borders,
@@ -1238,7 +1238,7 @@ draw_textarea_banner :: proc(app: ^App, p: Palette, rem: f32, msg: string) {
 			z_index          = 15,
 		},
 	}
-	if sati.box(bcfg) {
+	if sati.rich_box(bcfg) {
 		ui_text(msg, app.font_ui, 1.0 * rem, p.popup_fg)
 	}
 }
@@ -1284,7 +1284,7 @@ draw_practice_tour :: proc(app: ^App, p: Palette, rem: f32) {
 	if has_spot {
 		// Top dim bar
 		if spot.y > 0 {
-			if sati.box(sati.Box_Config{
+			if sati.rich_box(sati.Rich_Box_Config{
 				width = sati.fixed(vp.x), height = sati.fixed(spot.y), color = dim,
 				floating = {anchor = .Viewport, offset = {0, 0}, z_index = 400},
 			}) {}
@@ -1292,14 +1292,14 @@ draw_practice_tour :: proc(app: ^App, p: Palette, rem: f32) {
 		// Bottom dim bar
 		by := spot.y + spot.height
 		if by < vp.y {
-			if sati.box(sati.Box_Config{
+			if sati.rich_box(sati.Rich_Box_Config{
 				width = sati.fixed(vp.x), height = sati.fixed(vp.y - by), color = dim,
 				floating = {anchor = .Viewport, offset = {0, by}, z_index = 400},
 			}) {}
 		}
 		// Left dim bar
 		if spot.x > 0 {
-			if sati.box(sati.Box_Config{
+			if sati.rich_box(sati.Rich_Box_Config{
 				width = sati.fixed(spot.x), height = sati.fixed(spot.height), color = dim,
 				floating = {anchor = .Viewport, offset = {0, spot.y}, z_index = 400},
 			}) {}
@@ -1307,19 +1307,19 @@ draw_practice_tour :: proc(app: ^App, p: Palette, rem: f32) {
 		// Right dim bar
 		rx := spot.x + spot.width
 		if rx < vp.x {
-			if sati.box(sati.Box_Config{
+			if sati.rich_box(sati.Rich_Box_Config{
 				width = sati.fixed(vp.x - rx), height = sati.fixed(spot.height), color = dim,
 				floating = {anchor = .Viewport, offset = {rx, spot.y}, z_index = 400},
 			}) {}
 		}
 		// Subtle highlight ring around spotlight cutout
 		spot_border := []sati.Border{{width = sati.insets(2), color = p.accent}}
-		if sati.box(sati.Box_Config{
+		if sati.rich_box(sati.Rich_Box_Config{
 			width = sati.fixed(spot.width), height = sati.fixed(spot.height), border = spot_border,
 			floating = {anchor = .Viewport, offset = {spot.x, spot.y}, z_index = 401},
 		}) {}
 	} else {
-		if sati.box(sati.Box_Config{
+		if sati.rich_box(sati.Rich_Box_Config{
 			width = sati.fixed(vp.x), height = sati.fixed(vp.y), color = dim,
 			floating = {anchor = .Viewport, offset = {0, 0}, z_index = 400},
 		}) {}
@@ -1338,7 +1338,7 @@ draw_practice_tour :: proc(app: ^App, p: Palette, rem: f32) {
 	}
 
 	shadows := []sati.Shadow{{offset = {0, 0.5 * rem}, blur = 3.0 * rem, color = p.shadow}}
-	card := sati.Box_Config{
+	card := sati.Rich_Box_Config{
 		layout_direction = .TopToBottom,
 		width            = sati.fixed(card_w),
 		padding          = {left = 2.0 * rem, right = 2.0 * rem, top = 2.0 * rem, bottom = 1.5 * rem},
@@ -1351,7 +1351,7 @@ draw_practice_tour :: proc(app: ^App, p: Palette, rem: f32) {
 			z_index = 410,
 		},
 	}
-	if sati.box(card, sati.id("tour_card")) {
+	if sati.rich_box(card, sati.id("tour_card")) {
 		hdr := sati.Box_Config{
 			layout_direction = .LeftToRight,
 			width            = sati.grow(),
@@ -1435,7 +1435,7 @@ draw_toaster :: proc(app: ^App, p: Palette, rem: f32) {
 	app.toast_count = w
 	if app.toast_count == 0 do return
 
-	tcfg := sati.Box_Config{
+	tcfg := sati.Rich_Box_Config{
 		layout_direction = .TopToBottom,
 		alignment        = {x = .Center, y = .End},
 		child_gap        = 1.0 * rem,
@@ -1447,7 +1447,7 @@ draw_toaster :: proc(app: ^App, p: Palette, rem: f32) {
 			z_index          = 350,
 		},
 	}
-	if sati.box(tcfg, sati.id("toaster")) {
+	if sati.rich_box(tcfg, sati.id("toaster")) {
 		for i := app.toast_count - 1; i >= 0; i -= 1 {
 			t := &app.toasts[i]
 			acfg := sati.Box_Config{
@@ -1481,12 +1481,12 @@ draw_toaster :: proc(app: ^App, p: Palette, rem: f32) {
 					draw_icon(.Delete_Forever, 2.5 * rem, p.value_less)
 				}
 				shadows := []sati.Shadow{{offset = {0, 0.5 * rem}, blur = 3.0 * rem, color = p.shadow}}
-				mcfg := sati.Box_Config{
+				mcfg := sati.Rich_Box_Config{
 					padding = sati.insets(rem),
 					color   = p.popup_bg,
 					shadow  = shadows,
 				}
-				if sati.box(mcfg) {
+				if sati.rich_box(mcfg) {
 					msg := ""
 					switch t.kind {
 					case .New_Letter: msg = "New letter unlocked!"

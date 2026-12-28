@@ -135,7 +135,7 @@ keybr_icon_button :: proc(
 		if hovered && len(tooltip) > 0 {
 			borders := []sati.Border{{width = sati.insets(1), color = p.separator}}
 			shadows := []sati.Shadow{{offset = {0, 0.25 * rem}, blur = 0.75 * rem, color = p.shadow}}
-			tcfg := sati.Box_Config{
+			tcfg := sati.Rich_Box_Config{
 				padding  = {left = 0.6 * rem, right = 0.6 * rem, top = 0.3 * rem, bottom = 0.3 * rem},
 				color    = p.popup_bg,
 				border   = borders,
@@ -148,7 +148,7 @@ keybr_icon_button :: proc(
 					z_index          = 380,
 				},
 			}
-			if sati.box(tcfg) {
+			if sati.rich_box(tcfg) {
 				ui_text(tooltip, g_app.font_ui, 0.85 * rem, p.popup_fg)
 			}
 		}
@@ -169,7 +169,7 @@ keybr_checkbox :: proc(
 ) -> bool {
 	changed := false
 	id := sati.id(id_str)
-	cfg := sati.Box_Config{
+	cfg := sati.Rich_Box_Config{
 		layout_direction = .LeftToRight,
 		height           = sati.fixed(2.0 * rem),
 		child_gap        = 0.5 * rem,
@@ -178,7 +178,7 @@ keybr_checkbox :: proc(
 	if disabled {
 		cfg.opacity = f32(0.7)
 	}
-	if sati.box(cfg, id) {
+	if sati.rich_box(cfg, id) {
 		inter := sati.interact()
 		if !disabled {
 			if inter.hovered do sati.set_cursor(.Pointer)
@@ -337,7 +337,7 @@ keybr_option_list :: proc(
 
 	if is_open && btn_elem.id != 0 {
 		shadows := []sati.Shadow{{offset = {0, 0.35 * rem}, blur = 1.25 * rem, color = with_alpha(p.shadow, min(p.shadow.a, 0.42))}}
-		mcfg := sati.Box_Config{
+		mcfg := sati.Rich_Box_Config{
 			layout_direction = .TopToBottom,
 			width            = sati.fixed(min_w_rem * rem),
 			height           = sati.fit(0, 20.0 * rem),
@@ -354,7 +354,7 @@ keybr_option_list :: proc(
 			},
 		}
 		menu_id := sati.id(fmt.tprintf("%s_menu", id_str))
-		if sati.box(mcfg, menu_id) {
+		if sati.rich_box(mcfg, menu_id) {
 			for opt, idx in options {
 				icfg := sati.Box_Config{
 					width     = sati.grow(),

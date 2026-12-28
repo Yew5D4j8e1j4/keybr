@@ -624,7 +624,7 @@ draw_ui :: proc(ctx: ^sati.Context) {
 	app.sati_theme_synced = true
 
 	bg_img := theme_bg_image(app, app.theme_id)
-	root := sati.Box_Config{
+	root := sati.Rich_Box_Config{
 		layout_direction = .LeftToRight,
 		width            = sati.grow(),
 		height           = sati.grow(),
@@ -633,7 +633,7 @@ draw_ui :: proc(ctx: ^sati.Context) {
 		image_fit        = .Cover,
 	}
 
-	if sati.box(root, sati.id("app_root")) {
+	if sati.rich_box(root, sati.id("app_root")) {
 		// Left balancing spacer (12rem) from Template.bodyAlt
 		if sati.box(sati.Box_Config{width = sati.fixed(12.0 * rem), height = sati.grow()}) {}
 
@@ -741,7 +741,7 @@ draw_nav_menu :: proc(app: ^App, p: Palette, rem: f32) {
 
 				if app.theme_menu_open && color_btn_elem.id != 0 {
 					shadows := []sati.Shadow{{offset = {0, 0.5 * rem}, blur = 3.0 * rem, color = p.shadow}}
-					pm := sati.Box_Config{
+					pm := sati.Rich_Box_Config{
 						layout_direction = .TopToBottom,
 						width            = sati.fixed(10.0 * rem),
 						color            = p.menu_bg,
@@ -755,7 +755,7 @@ draw_nav_menu :: proc(app: ^App, p: Palette, rem: f32) {
 							z_index          = 280,
 						},
 					}
-					if sati.box(pm, sati.id("theme_popover")) {
+					if sati.rich_box(pm, sati.id("theme_popover")) {
 						for tid in Color_Theme_Id {
 							selected := tid == app.theme_id
 							ic := sati.Box_Config{
@@ -803,7 +803,7 @@ draw_nav_menu :: proc(app: ^App, p: Palette, rem: f32) {
 
 				if app.font_menu_open && font_btn_elem.id != 0 {
 					shadows := []sati.Shadow{{offset = {0, 0.5 * rem}, blur = 3.0 * rem, color = p.shadow}}
-					fm := sati.Box_Config{
+					fm := sati.Rich_Box_Config{
 						layout_direction = .TopToBottom,
 						width            = sati.fixed(11.0 * rem),
 						color            = p.menu_bg,
@@ -817,7 +817,7 @@ draw_nav_menu :: proc(app: ^App, p: Palette, rem: f32) {
 							z_index          = 280,
 						},
 					}
-					if sati.box(fm, sati.id("font_popover")) {
+					if sati.rich_box(fm, sati.id("font_popover")) {
 						for fid in Font_Theme_Id {
 							selected := fid == app.font_theme_id
 							ic := sati.Box_Config{

@@ -127,11 +127,11 @@ get_svg_icon :: proc(kind: Icon_Kind, color: sati.RGBA) -> sati.Image_Handle {
 draw_icon :: proc(kind: Icon_Kind, size: f32, color: sati.RGBA, bg: sati.RGBA = {}) {
 	_ = bg
 	handle := get_svg_icon(kind, color)
-	cfg := sati.Box_Config{
+	cfg := sati.Rich_Box_Config{
 		width     = sati.fixed(size),
 		height    = sati.fixed(size),
 		image     = handle,
 		image_fit = .Stretch,
 	}
-	if sati.box(cfg) {}
+	if sati.rich_box(cfg) {}
 }

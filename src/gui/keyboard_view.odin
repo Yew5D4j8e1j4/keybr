@@ -698,7 +698,7 @@ draw_virtual_keyboard :: proc(
 			sym_col := is_down ? p.kb_symbol_down : p.kb_symbol
 			dead_col := is_down ? p.kb_symbol_down : p.kb_dead
 
-			kcfg := sati.Box_Config{
+			kcfg := sati.Rich_Box_Config{
 				width    = sati.fixed(kw),
 				height   = sati.fixed(kh),
 				floating = sati.Floating_Config{
@@ -715,7 +715,7 @@ draw_virtual_keyboard :: proc(
 			}
 
 			key_box_id := sati.id(fmt.tprintf("%s_k_%d", id_str, i))
-			if sati.box(kcfg, key_box_id) {
+			if sati.rich_box(kcfg, key_box_id) {
 				if cap.homing {
 					sati.draw_circle({kw * 0.5, kh - 5.0 * scale}, 3.0 * scale, sym_col)
 				}
@@ -790,7 +790,7 @@ draw_virtual_keyboard :: proc(
 			lf_idx := cap_index_for_key(.KeyF, keyboard.geometry)
 			if lf_idx >= 0 && app.left_hand_img != sati.INVALID_IMAGE_HANDLE {
 				fx, fy := kb_key_center(caps[lf_idx])
-				lh_cfg := sati.Box_Config{
+				lh_cfg := sati.Rich_Box_Config{
 					width     = sati.fixed(250.0 * scale),
 					height    = sati.fixed(195.0 * scale),
 					image     = app.left_hand_img,
@@ -802,12 +802,12 @@ draw_virtual_keyboard :: proc(
 						inherit_clip = true,
 					},
 				}
-				if sati.box(lh_cfg) {}
+				if sati.rich_box(lh_cfg) {}
 			}
 			rj_idx := cap_index_for_key(.KeyJ, keyboard.geometry)
 			if rj_idx >= 0 && app.right_hand_img != sati.INVALID_IMAGE_HANDLE {
 				jx, jy := kb_key_center(caps[rj_idx])
-				rh_cfg := sati.Box_Config{
+				rh_cfg := sati.Rich_Box_Config{
 					width     = sati.fixed(260.0 * scale),
 					height    = sati.fixed(195.0 * scale),
 					image     = app.right_hand_img,
@@ -819,10 +819,10 @@ draw_virtual_keyboard :: proc(
 						inherit_clip = true,
 					},
 				}
-				if sati.box(rh_cfg) {}
+				if sati.rich_box(rh_cfg) {}
 			}
 		} else {
-			ov_cfg := sati.Box_Config{
+			ov_cfg := sati.Rich_Box_Config{
 				width    = sati.fixed(width_px),
 				height   = sati.fixed(height_px),
 				floating = sati.Floating_Config{
@@ -831,7 +831,7 @@ draw_virtual_keyboard :: proc(
 					z_index = 2,
 				},
 			}
-			if sati.box(ov_cfg) {
+			if sati.rich_box(ov_cfg) {
 				sati.draw_custom(paint_keyboard_overlays, Keyboard_Overlay_Data{
 					keyboard      = keyboard,
 					p             = p,
@@ -850,14 +850,14 @@ draw_virtual_keyboard :: proc(
 }
 
 draw_key_symbol :: proc(app: ^App, str: string, font_px: f32, col: sati.RGBA, ox, oy: f32) {
-	scfg := sati.Box_Config{
+	scfg := sati.Rich_Box_Config{
 		floating = sati.Floating_Config{
 			anchor  = .Parent,
 			offset  = {ox, oy},
 			z_index = 1,
 		},
 	}
-	if sati.box(scfg) {
+	if sati.rich_box(scfg) {
 		ui_text(str, app.font_ui, max(7.0, font_px), col)
 	}
 }
